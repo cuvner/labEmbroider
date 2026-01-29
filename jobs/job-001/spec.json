@@ -1,0 +1,52 @@
+{
+  "output": {
+    "format": "pes",
+    "filename": "design"
+  },
+  "width": 800,
+  "height": 800,
+  "layers": [
+    {
+      "file": "blue.png",
+      "color": [
+        0,
+        0,
+        155
+      ],
+      "pattern": "CROSS",
+      "spacing": 4,
+      "angles": [
+        90,
+        75
+      ],
+      "stitch": [
+        10,
+        20,
+        0
+      ],
+      "thresholdEnabled": true,
+      "threshold": 128
+    },
+    {
+      "file": "red.png",
+      "color": [
+        255,
+        0,
+        0
+      ],
+      "pattern": "CONCENTRIC",
+      "spacing": 4,
+      "angles": [
+        0,
+        0
+      ],
+      "stitch": [
+        10,
+        20,
+        0
+      ],
+      "thresholdEnabled": true,
+      "threshold": 128
+    }
+  ]
+}

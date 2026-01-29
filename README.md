@@ -1,239 +1,184 @@
 # PEmbroider Web App
 
-A local web app for students to upload PNG layers and generate embroidery files using the PEmbroider Processing (Java) library.
+A local-network web application for generating embroidery files using **Processing + PEmbroider**.
 
-This project is designed to run on a **local school server** (not public cloud). Think of it like a print server for embroidery:
+Students upload PNG layers, choose stitch patterns and colours in the browser, and receive:
 
-Students upload → server renders → students download `.pes` + preview.
+- a preview image
+- a `.PES` embroidery file
 
----
+Designed for **classroom use on a local network** (not public internet), with:
 
-## Goal
+- render queue (prevents overload)
+- automatic cleanup
+- PNG validation
+- simple student UI
 
-Students should be able to:
-
-- Upload multiple PNG images (one per embroidery layer)
-- Assign a thread colour to each PNG
-- Choose an embroidery pattern (hatch mode) per PNG
-- Click **Generate**
-- Download:
-  - `design.pes` (embroidery file)
-  - `preview.png` (visual preview)
-
-The system uses PEmbroider on the backend to convert bitmap masks into stitch files.
+This project bridges creative coding, digital fabrication, and computational design.
 
 ---
 
-## Architecture
+## Features
 
-```
-Browser (students)
-        |
-        v
-Node / Express API
-        |
-        v
-Processing Renderer (PEmbroider)
-```
+- Upload multiple PNG layers
+- Per-layer colour + stitch pattern
+- Global scale control
+- Queue-based rendering (safe for classrooms)
+- Preview + PES download
+- Automatic cleanup of old jobs
+- Rejects corrupted PNGs before rendering
 
-- Frontend sends:
-  - PNG layer files
-  - JSON job spec
+Built with:
 
-- Backend:
-  - Creates a job folder
-  - Runs the Processing renderer
-  - Returns preview + embroidery file
-
----
-
-## MVP Features
-
-- Multiple PNG uploads (one per layer)
-- Per-layer:
-  - Thread colour picker
-  - Pattern dropdown
-- Generate button
-- Download `.pes`
-- Preview image
-
-### MVP Constraints
-
-- Fixed canvas size (800 × 800)
-- Automatic thresholding of PNGs to black/white
-- Max ~6 layers
-- PNG only
-- Local network only
+- Processing + PEmbroider (renderer)
+- Node.js + Express (server)
+- Vanilla HTML/JS frontend
 
 ---
 
 ## Folder Structure
 
 ```
-/renderer
-   renderer.pde
-
-/jobs
-   /job-001
-      spec.json
-      /layers
-         red.png
-         blue.png
-      /out
-         design.pes
-         preview.png
-
-/web
-   server.js
-   /public
-      index.html
+renderer/        Processing sketch (PEmbroider)
+web/             Node server + frontend
+jobs/            Generated uploads + outputs (auto-created)
 ```
 
-- `renderer/` — Processing sketch that reads a job and produces embroidery
-- `jobs/` — runtime job folders
-- `web/` — Express server + frontend
-
 ---
 
-## Job Spec (draft)
+## Quick Start (Local)
 
-Each job is described by a JSON file:
+### 1. Install Processing
 
-```json
-{
-  "width": 800,
-  "height": 800,
-  "layers": [
-    {
-      "file": "red.png",
-      "color": [255, 0, 0],
-      "pattern": "CONCENTRIC",
-      "spacing": 4,
-      "angles": [0, 0],
-      "stitch": [10, 20, 0]
-    }
-  ]
-}
+Download Processing:
+
+https://processing.org/download
+
+After installing, confirm the CLI works:
+
+```bash
+processing-java --help
 ```
 
-- `file` — PNG filename inside `layers/`
-- `color` — thread RGB
-- `pattern` — hatch mode
-- `spacing` — hatch spacing
-- `angles` — hatch angles (degrees)
-- `stitch` — [length, gap, jitter]
+On macOS, the binary is usually:
+
+```
+/Applications/Processing.app/Contents/MacOS/processing-java
+```
 
 ---
 
-## Supported Patterns (initial)
+### 2. Install Node dependencies
 
-- CROSS
-- CONCENTRIC
-- PARALLEL
-- SATIN
-- SPIRAL
-- PERLIN
+From the `web` folder:
 
-These map directly to `PEmbroiderGraphics` constants.
-
----
-
-## Renderer Responsibilities
-
-The Processing renderer must:
-
-1. Load `spec.json`
-2. Load each PNG from `layers/`
-3. Convert images to black/white masks (threshold + alpha handling)
-4. Apply:
-   - Hatch mode
-   - Spacing
-   - Angles
-   - Stitch params
-   - Thread colour
-5. Draw each layer in order
-6. Run `E.optimize()`
-7. Export:
-   - `out/design.pes`
-   - `out/preview.png`
-
-The renderer should be runnable headlessly as a command.
+```bash
+cd web
+npm install
+npm install sharp
+```
 
 ---
 
-## Backend Responsibilities
+### 3. Run the server
 
-Express server:
+```bash
+node server.js
+```
 
-- Accept multipart uploads
-- Create job folders
-- Write `spec.json`
-- Spawn renderer process
-- Enforce:
-  - File size limits
-  - Job timeout
-  - Max concurrent jobs
-- Serve preview + embroidery files
-- Periodically clean old jobs
+Open in your browser:
+
+```
+http://localhost:3000
+```
+
+Health check:
+
+```
+http://localhost:3000/api/health
+```
 
 ---
 
-## Frontend Responsibilities
+## Using from another machine (same Wi-Fi)
 
-Single-page student UI:
+Find the host machine’s IP:
 
-- Upload multiple PNGs
-- Show layer list
-- Per layer:
-  - Colour picker
-  - Pattern dropdown
-  - Spacing slider
-- Generate button
-- Preview image
-- Download button
+```bash
+ipconfig getifaddr en0   # macOS
+```
 
-Keep UI simple and classroom-proof.
+Then on another laptop:
+
+```
+http://<HOST_IP>:3000
+```
+
+Example:
+
+```
+http://192.168.1.93:3000
+```
+
+---
+
+## Environment Variables (optional)
+
+```bash
+PROCESSING_BIN=/full/path/to/processing-java
+JOBS_ROOT=/path/to/jobs
+
+MAX_CONCURRENT=1
+MAX_FILES=6
+MAX_FILE_MB=10
+RENDER_TIMEOUT_MS=120000
+```
+
+Defaults are suitable for classroom use.
+
+---
+
+## Classroom Workflow
+
+Typical use:
+
+1. Students design shapes in Illustrator / Krita / Procreate
+2. Export transparent PNG layers
+3. Upload via browser
+4. Choose stitch patterns + colours
+5. Generate PES
+6. Transfer to embroidery machine
 
 ---
 
 ## Deployment
 
-Runs on local school server.
+See:
 
-Suggested:
+- `IT_DEPLOY.md` – server deployment for IT
+- `LOCAL_SETUP.md` – local testing guide
 
-- Node.js (LTS)
-- Processing renderer (exported app or CLI)
-- Jobs stored outside repo
-- Run backend via systemd or pm2
-- Optional Nginx reverse proxy
-
-Accessible via:
-
-```
-http://embroider.school.local
-```
-
-LAN only.
-
----
-
-## Development Stages
-
-1. Build Processing renderer (JSON → PES)
-2. Wrap renderer with Express API
-3. Build simple frontend
-4. Install on school server
-5. Add classroom safety + polish
+Designed for LAN-only environments.
 
 ---
 
 ## Notes
 
-- This is educational software.
-- PEmbroider is GPL + Anti-Capitalist licensed: do not commercialise.
-- Prioritise robustness over cleverness.
-- Keep everything inspectable for teaching.
+- This is not intended for public hosting.
+- Jobs auto-delete after 24 hours by default.
+- Render queue prevents system overload.
+- Corrupted PNGs are rejected immediately.
 
 ---
 
+## License
+
+Educational / research use.
+
+---
+
+## Author
+
+Built for creative coding + digital fabrication teaching using Processing and PEmbroider.
+
+---

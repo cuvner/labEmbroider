@@ -1,0 +1,32 @@
+{
+  "width": 800,
+  "height": 800,
+  "designScale": 1,
+  "output": {
+    "format": "pes",
+    "filename": "design"
+  },
+  "layers": [
+    {
+      "file": "fitapp_1191.png",
+      "color": [
+        255,
+        0,
+        0
+      ],
+      "pattern": "CONCENTRIC",
+      "spacing": 4,
+      "angles": [
+        0,
+        0
+      ],
+      "stitch": [
+        10,
+        20,
+        0
+      ],
+      "thresholdEnabled": true,
+      "threshold": 128
+    }
+  ]
+}
